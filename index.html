@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Screen Scribe</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0f1119">
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <header>
+      <h1>Screen Scribe</h1>
+      <p class="subtitle">录屏 &middot; 转写 &middot; 字幕</p>
+      <span id="statusBadge" class="badge badge-offline">离线</span>
+    </header>
+
+    <!-- Settings Panel -->
+    <details id="settingsPanel" class="panel">
+      <summary>Azure 语音设置</summary>
+      <div class="panel-body">
+        <label>
+          <span>Speech Key</span>
+          <input type="password" id="speechKey" placeholder="粘贴 Azure Speech 密钥" autocomplete="off">
+        </label>
+        <label>
+          <span>区域 (Region)</span>
+          <select id="speechRegion">
+            <option value="chinaeast2">China East 2 (推荐)</option>
+            <option value="chinanorth2">China North 2</option>
+            <option value="chinanorth3">China North 3</option>
+            <option value="eastasia">East Asia (Global)</option>
+            <option value="southeastasia">Southeast Asia (Global)</option>
+          </select>
+        </label>
+        <label>
+          <span>云环境</span>
+          <select id="cloudEnv">
+            <option value="china">Azure China (世纪互联)</option>
+            <option value="global">Azure Global</option>
+          </select>
+        </label>
+        <label>
+          <span>自定义域名 (可选，留空使用默认端点)</span>
+          <input type="text" id="customDomain" placeholder="例如: sptest4">
+          <span class="muted">如配置了自定义域名，填写名称部分即可 (不含 .cognitiveservices.azure.cn)</span>
+        </label>
+        <div class="btn-row">
+          <button id="btnTestConnection" class="btn btn-sm">测试连接</button>
+          <span id="connectionStatus"></span>
+        </div>
+      </div>
+    </details>
+
+    <!-- Source Selection -->
+    <div class="panel">
+      <h2>录制设置</h2>
+      <div class="panel-body">
+        <div class="option-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="chkSystemAudio" checked>
+            <span>系统声音</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="chkMicrophone">
+            <span>麦克风</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="chkTranscribe" checked>
+            <span>实时转写</span>
+          </label>
+        </div>
+        <label>
+          <span>语言</span>
+          <select id="recognitionLang">
+            <option value="zh-CN">中文 (普通话)</option>
+            <option value="en-US">English</option>
+            <option value="ja-JP">日本語</option>
+            <option value="ko-KR">한국어</option>
+            <option value="zh-HK">粤语</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <!-- Recording Controls -->
+    <div class="controls">
+      <button id="btnStart" class="btn btn-primary btn-lg">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><circle cx="10" cy="10" r="8"/></svg>
+        开始录制
+      </button>
+      <button id="btnPause" class="btn btn-warning btn-lg" disabled>
+        暂停
+      </button>
+      <button id="btnStop" class="btn btn-danger btn-lg" disabled>
+        停止
+      </button>
+    </div>
+
+    <!-- Recording Status -->
+    <div id="recordingStatus" class="recording-status hidden">
+      <span class="rec-dot"></span>
+      <span id="recTimer">00:00:00</span>
+      <span id="recSize"></span>
+    </div>
+
+    <!-- Live Subtitle Display -->
+    <div id="subtitleOverlay" class="subtitle-overlay hidden">
+      <div id="subtitleInterim" class="subtitle-interim"></div>
+      <div id="subtitleFinal" class="subtitle-final"></div>
+    </div>
+
+    <!-- Video Preview -->
+    <div id="previewSection" class="panel hidden">
+      <h2>录制预览</h2>
+      <div class="panel-body">
+        <video id="videoPreview" controls></video>
+        <div class="btn-row">
+          <button id="btnDownloadVideo" class="btn btn-sm">下载视频</button>
+          <button id="btnRetranscribe" class="btn btn-sm btn-primary">重新转写 (精确)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Retranscribe Progress -->
+    <div id="retranscribeProgress" class="panel hidden">
+      <h2>精确转写中...</h2>
+      <div class="panel-body">
+        <div class="progress-bar">
+          <div id="retranscribeBar" class="progress-fill"></div>
+        </div>
+        <p id="retranscribeStatus">准备中...</p>
+      </div>
+    </div>
+
+    <!-- Transcription Result -->
+    <div id="resultSection" class="panel hidden">
+      <h2>转写结果</h2>
+      <div class="panel-body">
+        <div id="transcriptText" class="transcript-display"></div>
+        <div class="btn-row">
+          <button id="btnExportSRT" class="btn btn-sm btn-primary">导出 SRT 字幕</button>
+          <button id="btnExportTXT" class="btn btn-sm">导出 TXT 文本</button>
+          <button id="btnCopyText" class="btn btn-sm">复制文本</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- History -->
+    <details class="panel">
+      <summary>历史记录</summary>
+      <div class="panel-body">
+        <div id="historyList" class="history-list">
+          <p class="muted">暂无记录</p>
+        </div>
+      </div>
+    </details>
+
+    <!-- Footer -->
+    <footer>
+      <p>Screen Scribe &mdash; 轻量录屏转写工具</p>
+      <p class="muted">需要 Azure Speech Service (China East 2 推荐)</p>
+    </footer>
+  </div>
+
+  <script src="lib/speech-sdk.min.js"></script>
+  <script src="storage.js"></script>
+  <script src="srt-generator.js"></script>
+  <script src="recorder.js"></script>
+  <script src="transcriber.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
