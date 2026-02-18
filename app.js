@@ -36,10 +36,12 @@ const App = (() => {
     btnExportTXT: $('#btnExportTXT'),
     btnCopyText: $('#btnCopyText'),
     historyList: $('#historyList'),
-    settingsPanel: $('#settingsPanel')
+    settingsPanel: $('#settingsPanel'),
+    autoStopMinutes: $('#autoStopMinutes')
   };
 
   let timerInterval = null;
+  let autoStopTimeout = null;
   let currentSegments = [];
   let currentVideoBlob = null;
   let currentBasename = '';
@@ -230,6 +232,7 @@ const App = (() => {
       // Update UI
       setRecordingUI(true);
       startTimer();
+      startAutoStopTimer();
 
     } catch (err) {
       alert(err.message);
@@ -256,6 +259,7 @@ const App = (() => {
   async function handleStop() {
     setRecordingUI(false);
     stopTimer();
+    clearAutoStopTimer();
 
     try {
       await Transcriber.stopRealtime();
@@ -415,6 +419,23 @@ const App = (() => {
     if (timerInterval) {
       clearInterval(timerInterval);
       timerInterval = null;
+    }
+  }
+
+  function startAutoStopTimer() {
+    clearAutoStopTimer();
+    const minutes = parseInt(el.autoStopMinutes.value, 10);
+    if (!minutes || minutes <= 0) return;
+    autoStopTimeout = setTimeout(() => {
+      console.log(`Auto-stop: ${minutes} 分钟到，自动停止录制`);
+      handleStop();
+    }, minutes * 60 * 1000);
+  }
+
+  function clearAutoStopTimer() {
+    if (autoStopTimeout) {
+      clearTimeout(autoStopTimeout);
+      autoStopTimeout = null;
     }
   }
 
